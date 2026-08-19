@@ -36,7 +36,7 @@ jobs:
         run: npm ci
 
       - name: Build Angular for GitHub Pages
-        run: npx ng build --base-href ./
+        run: npm run build:gh-pages
 
       - name: Copy index.html to 404.html (for SPA routing fallback)
         run: cp dist/ai-interior-guide/browser/index.html dist/ai-interior-guide/browser/404.html
