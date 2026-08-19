@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - master
+      - gh-pages
   workflow_dispatch:
 
 permissions:
@@ -17,29 +17,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
+  deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Repository
+      - name: Checkout gh-pages Branch
         uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: 'npm'
-
-      - name: Install Dependencies
-        run: npm install
-
-      - name: Build Angular for GitHub Pages
-        run: npx ng build --base-href /AI-Interior-Guide/
-
-      - name: Copy index.html to 404.html (for SPA routing fallback)
-        run: cp dist/ai-interior-guide/browser/index.html dist/ai-interior-guide/browser/404.html
+          ref: gh-pages
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -47,7 +34,7 @@ jobs:
       - name: Upload Artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: 'dist/ai-interior-guide/browser'
+          path: '.'
 
       - name: Deploy to GitHub Pages
         id: deployment
