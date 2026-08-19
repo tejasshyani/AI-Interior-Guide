@@ -1,0 +1,1313 @@
+<!-- Top Navigation Header -->
+<header>
+  <button class="logo" (click)="screen.set('home')">abode<span>ai</span></button>
+  <nav>
+    <button class="nav-link" (click)="screen.set('home')">How it works</button>
+    <button class="nav-link" (click)="screen.set('upload')">New Plan</button>
+    <button class="nav-link" (click)="loadSamplePlan('3 BHK')">Guided Demo</button>
+    <button class="nav-link" (click)="screen.set('dashboard'); activeTab.set('studio')">🎨 2D Design Studio</button>
+    <button class="nav-link" (click)="screen.set('dashboard'); activeTab.set('inspiration')">✨ Ideas Feed</button>
+  </nav>
+  <div class="header-actions">
+    <button class="btn-api-key" (click)="showApiKeyModal.set(true)" title="Configure Gemini Vision AI Key">
+      <span>✦</span> {{ geminiApiKey() ? 'Vision AI Ready' : 'Configure Vision API' }}
+    </button>
+    <button class="avatar" (click)="screen.set('dashboard')">T</button>
+  </div>
+</header>
+
+<!-- HOME SCREEN -->
+@if (screen() === 'home') {
+  <section class="hero">
+    <div class="copy">
+      <p class="eyebrow">INTELLIGENT ARCHITECTURAL INTERIOR ENGINE</p>
+      <h1>From floor plan<br>to <em>customized reality.</em></h1>
+      <p>
+        Upload your builder or architect floor plan (PDF or Image). Extract room geometry, customize walls, ceilings, sofas, and curtains in our interactive 2D Visual Studio, and export high-res snapshots directly into your project proposal.
+      </p>
+      <div class="hero-cta">
+        <button class="primary" (click)="screen.set('upload')">Upload Floor Plan　→</button>
+        <button class="secondary" (click)="loadSamplePlan('3 BHK')">Try 3 BHK Demo Plan</button>
+      </div>
+      <div class="proof">
+        <span>✓ Interactive 2D Visual Studio</span>
+        <span>✓ Save & Download Room Snapshots</span>
+        <span>✓ Multi-Platform Inspiration (Livspace & HomeLane)</span>
+      </div>
+    </div>
+    <div class="scene">
+      <div class="sun"></div>
+      <div class="window"></div>
+      <div class="sofa"></div>
+      <div class="plant">🌿</div>
+      <div class="hero-floating-card">
+        <span class="badge">Visual Studio Ready</span>
+        <b>Living & Dining · 18' × 14'</b>
+        <small>Fluted Louvers · Emerald Velvet Sofa · Marble Floor</small>
+      </div>
+    </div>
+  </section>
+
+  <section class="intro">
+    <p class="eyebrow">HOW ABODE AI WORKS</p>
+    <h2>Design, customize and <em>capture every detail.</em></h2>
+    <div class="cards">
+      <article>
+        <span>01</span>
+        <h3>Smart Plan Parsing</h3>
+        <p>Direct vector text layer extraction for digital PDFs, or multimodal Vision AI for scanned blueprints and architectural images.</p>
+      </article>
+      <article>
+        <span>02</span>
+        <h3>Interactive 2D Design Studio</h3>
+        <p>Customize wall finishes, color palettes, ceiling profiles, lighting glow, sofa styles, and curtains in real-time on live canvas.</p>
+      </article>
+      <article>
+        <span>03</span>
+        <h3>Save & Export Snapshots</h3>
+        <p>Take high-resolution visual snapshots of your custom room designs and attach them directly to your printable proposal.</p>
+      </article>
+    </div>
+  </section>
+}
+
+<!-- UPLOAD SCREEN -->
+@if (screen() === 'upload') {
+  <section class="flow">
+    <button class="back" (click)="screen.set('home')">← Back</button>
+    <p class="eyebrow">STEP 1 OF 4 · FLOOR PLAN INGESTION</p>
+    <h2>Upload <em>your</em> floor plan.</h2>
+    <p>Upload a vector PDF from your builder/architect or a scanned image (JPG/PNG). We extract the actual room geometry without altering your document.</p>
+
+    <div class="upload">
+      <label class="drop">
+        <input type="file" accept="image/png,image/jpeg,application/pdf" (change)="onUpload($event)">
+        <b>{{ uploadedName() ? '✓' : '↑' }}</b>
+        <h3>{{ uploadedName() || 'Choose your floor plan' }}</h3>
+        <p>PDF, JPG or PNG · From your builder, CAD export or architect</p>
+        <strong>{{ uploadedName() ? 'Choose another file' : 'Browse files' }}</strong>
+      </label>
+
+      <div class="samples">
+        <p class="eyebrow">NO PLAN AT HAND?</p>
+        <h3>Try a verified blueprint</h3>
+        <p>Explore full room-level extraction with architectural sample presets.</p>
+        <div class="sample-btn-group">
+          <button (click)="loadSamplePlan('2 BHK')">2 BHK<small>980 sq.ft. · Compact</small></button>
+          <button class="selected" (click)="loadSamplePlan('3 BHK')">3 BHK<small>1,650 sq.ft. · Luxury</small></button>
+          <button (click)="loadSamplePlan('4 BHK')">4 BHK<small>2,200 sq.ft. · Villa</small></button>
+        </div>
+      </div>
+    </div>
+
+    @if (uploadedName()) {
+      <div class="upload-ready">
+        <div class="upload-info">
+          <span class="file-tag">{{ uploadedIsPdf() ? 'PDF' : 'IMG' }}</span>
+          <div>
+            <b>{{ uploadedName() }}</b>
+            <small>Ready for geometry analysis and room extraction.</small>
+          </div>
+        </div>
+        <button class="primary" (click)="screen.set('analysis')">Proceed to Analysis　→</button>
+      </div>
+    }
+  </section>
+}
+
+<!-- ANALYSIS & ROOM REVIEW SCREEN -->
+@if (screen() === 'analysis') {
+  <section class="flow analysis-flow">
+    <div class="flow-header">
+      <div>
+        <button class="back" (click)="screen.set('upload')">← Back to Upload</button>
+        <p class="eyebrow">STEP 2 OF 4 · FLOOR PLAN & ROOM EXTRACTION</p>
+        <h2>Your floor plan & <em>extracted rooms.</em></h2>
+      </div>
+      <div class="source-badge">
+        @if (analysisSource() === 'pdf_text') {
+          <span class="badge green">✓ Digital PDF Text Parsed ({{ extractedConfidence() }}% confidence)</span>
+        } @else if (analysisSource() === 'ai_vision') {
+          <span class="badge purple">✦ Gemini Vision AI Analyzed ({{ extractedConfidence() }}% confidence)</span>
+        } @else {
+          <span class="badge neutral">📐 Architectural Blueprint Preset</span>
+        }
+      </div>
+    </div>
+
+    <div class="analysis-layout">
+      <!-- Left Column: Plan Viewer & AI Trigger -->
+      <div class="plan-column">
+        <div class="plan-card">
+          <div class="plan-card-header">
+            <b>Original Floor Plan</b>
+            <small>{{ uploadedName() || 'Sample 3 BHK Blueprint' }}</small>
+          </div>
+          <div class="plan-viewport">
+            @if (uploadedPreview()) {
+              @if (uploadedIsPdf()) {
+                <object class="user-pdf" [data]="uploadedPreview()" type="application/pdf">
+                  Your browser cannot preview this PDF.
+                </object>
+              } @else {
+                <img class="user-plan" [src]="uploadedPreview()" alt="Uploaded floor plan">
+              }
+            } @else {
+              <div class="blueprint-canvas">
+                <div class="blueprint-grid"></div>
+                <div class="blueprint-labels">
+                  <span>LIVING · 18' × 14'</span>
+                  <span>M. BED · 14' × 12'</span>
+                  <span>KITCHEN · 12' × 9'</span>
+                  <span>BALCONY · 10' × 5'</span>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Vision AI Trigger Action Card -->
+        <div class="vision-card">
+          <div>
+            <b>Need deeper AI analysis?</b>
+            <p>If your plan is a complex scan or drawing, run multimodal Vision AI to identify unlisted rooms, orientations, and notes.</p>
+          </div>
+          <button class="btn-vision" (click)="triggerAiVision()" [disabled]="isAnalyzing()">
+            @if (isAnalyzing()) {
+              <span>⏳ Analyzing...</span>
+            } @else {
+              <span>⚡ {{ geminiApiKey() ? 'Run Vision AI Analysis' : 'Connect Vision AI' }}</span>
+            }
+          </button>
+        </div>
+
+        @if (extractedNotes().length > 0) {
+          <div class="extraction-notes">
+            <p class="eyebrow">EXTRACTION NOTES</p>
+            <ul>
+              @for (note of extractedNotes(); track note) {
+                <li>{{ note }}</li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+
+      <!-- Right Column: Editable Property Model & Room Management -->
+      <div class="rooms-column">
+        <!-- Property Meta Inputs -->
+        <div class="property-meta-card">
+          <p class="eyebrow">PROPERTY DETAILS</p>
+          <div class="meta-inputs">
+            <label>
+              Project / Home Name
+              <input [(ngModel)]="propertyName" placeholder="e.g. Skyline Crest Residence">
+            </label>
+            <label>
+              Home Type
+              <input [(ngModel)]="propertyType" placeholder="e.g. 3 BHK">
+            </label>
+            <label>
+              Total Area
+              <input [(ngModel)]="propertyArea" placeholder="e.g. 1,650 sq.ft.">
+            </label>
+          </div>
+        </div>
+
+        <!-- Detected Rooms List Header -->
+        <div class="rooms-list-header">
+          <div>
+            <h3>Extracted Rooms ({{ rooms().length }})</h3>
+            <p>Review or adjust dimensions. Scope options will be generated for each room.</p>
+          </div>
+          <button class="btn-add-room" (click)="openAddRoomModal()">+ Add Room</button>
+        </div>
+
+        <!-- Room Items -->
+        <div class="room-items-container">
+          @for (room of rooms(); track room.id) {
+            <div class="room-card-editable">
+              <div class="room-card-left">
+                <span class="room-icon">
+                  @switch (room.type) {
+                    @case ('living') { 🛋️ }
+                    @case ('dining') { 🍽️ }
+                    @case ('master_bedroom') { 🛏️ }
+                    @case ('bedroom') { 🛏️ }
+                    @case ('kitchen') { 🍳 }
+                    @case ('bathroom') { 🚿 }
+                    @case ('balcony') { 🌿 }
+                    @case ('pooja') { 🛕 }
+                    @case ('foyer') { 🚪 }
+                    @case ('utility') { 🧺 }
+                    @default { 📦 }
+                  }
+                </span>
+                <div class="room-fields">
+                  <input class="room-name-input" [ngModel]="room.name" (ngModelChange)="updateRoomName(room.id, $event)">
+                  <div class="room-sub-meta">
+                    <span class="type-pill">{{ room.type }}</span>
+                    <label class="dim-label">
+                      Dim:
+                      <input class="dim-input" [ngModel]="room.dimensions" (ngModelChange)="updateRoomDimension(room.id, $event)">
+                    </label>
+                    <span class="area-pill">{{ room.areaSqFt }} sq.ft.</span>
+                  </div>
+                </div>
+              </div>
+              <div class="room-card-right">
+                <span class="scope-count">{{ room.scopes.length }} scope items</span>
+                <button class="btn-delete" (click)="removeRoom(room.id)" title="Remove room">✕</button>
+              </div>
+            </div>
+          }
+        </div>
+
+        <button class="primary btn-continue-pref" (click)="screen.set('preferences')">
+          Confirm Rooms & Choose Preferences　→
+        </button>
+      </div>
+    </div>
+  </section>
+}
+
+<!-- PREFERENCES SCREEN -->
+@if (screen() === 'preferences') {
+  <section class="flow preferences-flow">
+    <button class="back" (click)="screen.set('analysis')">← Back to Rooms</button>
+    <p class="eyebrow">STEP 3 OF 4 · DESIGN & INVESTMENT DIRECTION</p>
+    <h2>Make it feel like <em>you.</em></h2>
+    <p>We'll calibrate materials, finishes, and scope item pricing around your choices for {{ propertyName() }}.</p>
+
+    <!-- Interior Style Selection -->
+    <h3>Choose your interior aesthetic</h3>
+    <div class="styles-grid">
+      @for (st of availableStyles; track st.name) {
+        <button class="style-card" [class.selected]="style() === st.name" (click)="style.set(st.name)">
+          <div class="style-swatch" [style.background]="st.gradient">
+            <span class="style-tag">{{ st.tag }}</span>
+          </div>
+          <div class="style-body">
+            <b>{{ st.name }}</b>
+            <p>{{ st.desc }}</p>
+          </div>
+        </button>
+      }
+    </div>
+
+    <!-- Budget Tier -->
+    <h3>Target investment bracket</h3>
+    <div class="chips-container">
+      @for (tier of budgetTiers; track tier) {
+        <button class="chip" [class.active]="budgetTier() === tier" (click)="budgetTier.set(tier)">
+          {{ tier }}
+        </button>
+      }
+    </div>
+
+    <!-- Key Priorities -->
+    <h3>Key focus areas & priorities</h3>
+    <div class="chips-container">
+      @for (p of availablePriorities; track p) {
+        <button class="chip" [class.active]="priorities().includes(p)" (click)="togglePriority(p)">
+          {{ priorities().includes(p) ? '✓ ' : '+ ' }}{{ p }}
+        </button>
+      }
+    </div>
+
+    <button class="primary btn-generate" (click)="createProposal()">
+      Generate Comprehensive Proposal & Scopes　✦
+    </button>
+  </section>
+}
+
+<!-- GENERATING SIMULATION OVERLAY -->
+@if (generating()) {
+  <div class="loading-overlay">
+    <div class="loading-box">
+      <div class="pulsing-sparkle">✦</div>
+      <p class="eyebrow">CONFIGURING ROOM SCOPES & VISUAL STUDIO</p>
+      <h2>Calculating itemized interior proposal...</h2>
+      <p>{{ propertyName() }} · {{ propertyType() }} · {{ style() }}</p>
+      <div class="loading-bar"><i></i></div>
+    </div>
+  </div>
+}
+
+<!-- DASHBOARD & SCOPE CUSTOMIZER WORKSPACE -->
+@if (screen() === 'dashboard') {
+  <section class="dashboard-section">
+    <!-- Top Dashboard Header -->
+    <div class="dashhead">
+      <div>
+        <p class="eyebrow">INTERIOR PROPOSAL WORKSPACE</p>
+        <h2>{{ propertyName() }}</h2>
+        <p class="dash-subtitle">
+          <span>{{ propertyType() }}</span> ·
+          <span>{{ propertyArea() }}</span> ·
+          <span>{{ style() }}</span> ·
+          <span>{{ rooms().length }} Rooms</span>
+        </p>
+      </div>
+      <div class="dashhead-actions">
+        <button class="secondary" (click)="screen.set('analysis')">✎ Edit Rooms</button>
+        <button class="primary" (click)="printProposal()">↓ Export / Print Quotation</button>
+      </div>
+    </div>
+
+    <!-- Workspace Layout -->
+    <div class="workspace-layout">
+      <!-- Left Sidebar Navigation Tabs -->
+      <aside class="workspace-sidebar">
+        <button [class.active]="activeTab() === 'overview'" (click)="activeTab.set('overview')">
+          ▦　Executive Overview
+        </button>
+        <button [class.active]="activeTab() === 'studio'" (click)="activeTab.set('studio')">
+          🎨　2D Design Studio
+        </button>
+        <button [class.active]="activeTab() === 'scopes'" (click)="activeTab.set('scopes')">
+          🔨　Room Scope Customizer
+        </button>
+        <button [class.active]="activeTab() === 'inspiration'" (click)="activeTab.set('inspiration')">
+          ✨　Design Ideas Feed
+        </button>
+        <button [class.active]="activeTab() === 'plan'" (click)="activeTab.set('plan')">
+          ⌘　Uploaded Floor Plan
+        </button>
+        <button [class.active]="activeTab() === 'estimate'" (click)="activeTab.set('estimate')">
+          📄　Itemized Quotation
+        </button>
+      </aside>
+
+      <!-- Main Content Area -->
+      <main class="workspace-content">
+        <!-- TAB 1: EXECUTIVE OVERVIEW -->
+        @if (activeTab() === 'overview') {
+          <div class="overview-tab">
+            <div class="overview-hero-card">
+              <div>
+                <p class="eyebrow">TOTAL ESTIMATED INTERIOR INVESTMENT</p>
+                <div class="investment-figure">
+                  <b>₹{{ projectSummary().totalLakhs }} Lakhs</b>
+                  <span>(Range: ₹{{ projectSummary().minRangeLakhs }}L – ₹{{ projectSummary().maxRangeLakhs }}L)</span>
+                </div>
+                <p class="overview-desc">
+                  Based on {{ rooms().length }} detected rooms, <strong>{{ style() }}</strong> finish tier, and {{ propertyArea() }} area.
+                </p>
+              </div>
+              <div class="investment-stats">
+                <div class="stat-pill">
+                  <small>Active Scopes</small>
+                  <b>{{ rooms().length }} zones configured</b>
+                </div>
+                <div class="stat-pill">
+                  <small>Style Multiplier</small>
+                  <b>{{ style() }}</b>
+                </div>
+              </div>
+            </div>
+
+            <!-- Trade Category Breakdown Cards -->
+            <h3>Category Breakdown</h3>
+            <div class="category-grid">
+              <div class="cat-card">
+                <span>🚪 Woodwork & Millwork</span>
+                <b>₹{{ (projectSummary().categories.woodwork / 100000).toFixed(2) }}L</b>
+                <small>Wardrobes, kitchen, TV console, lofts</small>
+              </div>
+              <div class="cat-card">
+                <span>💡 False Ceiling & Lights</span>
+                <b>₹{{ (projectSummary().categories.ceiling / 100000).toFixed(2) }}L</b>
+                <small>Gypsum coves, magnetic tracks, spotlights</small>
+              </div>
+              <div class="cat-card">
+                <span>🧱 Civil & Finishes</span>
+                <b>₹{{ (projectSummary().categories.civil / 100000).toFixed(2) }}L</b>
+                <small>Countertops, wall moulding, balcony deck</small>
+              </div>
+              <div class="cat-card">
+                <span>🚿 Fixtures & Glass</span>
+                <b>₹{{ (projectSummary().categories.fixtures / 100000).toFixed(2) }}L</b>
+                <small>Shower cubicles, mirror cabinets, ducting</small>
+              </div>
+            </div>
+
+            <!-- Room Quick Cards -->
+            <div class="section-header-inline">
+              <h3>Configured Rooms ({{ rooms().length }})</h3>
+              <div class="header-links-group">
+                <button class="text-link studio-cta" (click)="activeTab.set('studio')">🎨 Open in 2D Visual Studio</button>
+                <button class="text-link" (click)="activeTab.set('scopes')">Customize itemized scopes →</button>
+              </div>
+            </div>
+            <div class="room-quick-grid">
+              @for (room of rooms(); track room.id) {
+                <div class="room-quick-card" (click)="selectStudioRoom(room.id); activeTab.set('studio')">
+                  @if (room.customSnapshotUrl) {
+                    <div class="rq-snapshot-preview">
+                      <img [src]="room.customSnapshotUrl" alt="Snapshot">
+                      <span class="snapshot-badge">📸 Custom Snapshot</span>
+                    </div>
+                  }
+                  <div class="rq-header">
+                    <b>{{ room.name }}</b>
+                    <span>{{ room.dimensions }}</span>
+                  </div>
+                  <div class="rq-scopes">
+                    @for (sc of room.scopes; track sc.id) {
+                      @if (sc.selected) {
+                        <span class="scope-tag" [class.has-design]="sc.selectedDesignPhotoUrl">
+                          {{ sc.selectedDesignPhotoUrl ? '📷 ' : '' }}{{ sc.name }}
+                        </span>
+                      }
+                    }
+                  </div>
+                  <div class="rq-footer">
+                    <small>{{ room.areaSqFt }} sq.ft.</small>
+                    <b>₹{{ (scopeCatalog.calculateRoomCost(room.scopes, style()) / 100000).toFixed(2) }}L</b>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- TAB 2: INTERACTIVE PHOTOREALISTIC ARCHITECTURAL DESIGN STUDIO -->
+        @if (activeTab() === 'studio') {
+          <div class="studio-tab">
+            <!-- Studio Header & Room Switcher -->
+            <div class="studio-topbar">
+              <div class="studio-room-selector">
+                <span class="eyebrow">ACTIVE ROOM:</span>
+                <div class="studio-room-pills">
+                  @for (r of rooms(); track r.id) {
+                    <button
+                      class="studio-room-pill"
+                      [class.active]="activeStudioRoom()?.id === r.id"
+                      (click)="selectStudioRoom(r.id)">
+                      {{ r.name }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <!-- Controls: Ambiance Switcher & Staging Toggles -->
+              <div class="studio-toolbar-center">
+                <button
+                  class="btn-ambiance-toggle"
+                  [class.evening]="studioAmbiance() === 'evening'"
+                  (click)="toggleAmbiance()"
+                  title="Switch between daylight and evening cove lighting">
+                  <span>{{ studioAmbiance() === 'daylight' ? '☀️ Daylight Mode' : '🌙 Cozy Evening' }}</span>
+                </button>
+
+                <div class="staging-toggles-group">
+                  <button class="staging-btn" [class.on]="showTvConsole()" (click)="showTvConsole.set(!showTvConsole())" title="Toggle TV Media Unit">
+                    📺 TV Unit
+                  </button>
+                  <button class="staging-btn" [class.on]="showDecorTable()" (click)="showDecorTable.set(!showDecorTable())" title="Toggle Coffee Table">
+                    ☕ Table
+                  </button>
+                  <button class="staging-btn" [class.on]="showPlant()" (click)="showPlant.set(!showPlant())" title="Toggle Indoor Greenery">
+                    🌿 Plants
+                  </button>
+                </div>
+              </div>
+
+              <!-- Snapshot Action Buttons -->
+              <div class="studio-actions">
+                @if (snapshotSuccessMessage()) {
+                  <span class="snapshot-toast">{{ snapshotSuccessMessage() }}</span>
+                }
+                <button class="btn-snapshot-save" (click)="captureAndSaveSnapshot(false)" [disabled]="isCapturingSnapshot()">
+                  <span>📸</span> Save Snapshot to Proposal
+                </button>
+                <button class="btn-snapshot-dl" (click)="captureAndSaveSnapshot(true)" [disabled]="isCapturingSnapshot()" title="Download PNG Snapshot">
+                  <span>↓</span> Download Image
+                </button>
+              </div>
+            </div>
+
+            <!-- Moodboard Presets Bar -->
+            <div class="moodboard-presets-bar">
+              <span class="preset-label">1-Click Themes:</span>
+              @for (preset of roomCustomizer.moodboardPresets; track preset.id) {
+                <button class="preset-chip" (click)="applyMoodboardPreset(preset)">
+                  <span class="preset-dot" [style.background]="preset.accentGradient"></span>
+                  <b>{{ preset.name }}</b>
+                  <small>{{ preset.badge }}</small>
+                </button>
+              }
+            </div>
+
+            <!-- Main Studio Split View -->
+            <div class="studio-workspace-grid">
+              <!-- Left: Architectural 3D Perspective Visual Canvas -->
+              <div class="studio-canvas-panel">
+                <div class="canvas-card">
+                  <div class="canvas-header">
+                    <div class="ch-left">
+                      <span class="live-indicator"></span>
+                      <b>Architectural 3D Perspective Studio</b>
+                    </div>
+                    <div class="ch-right">
+                      <span class="ambiance-tag">{{ studioAmbiance() === 'daylight' ? '☀️ Natural Daylight' : '🌙 3000K Cove Dusk' }}</span>
+                      <small>{{ propertyName() }} · {{ activeStudioRoom()?.name }}</small>
+                    </div>
+                  </div>
+
+                  <!-- 3D Perspective Room Viewport -->
+                  <div class="live-scene-viewport perspective-room {{ studioAmbiance() }}" [style.background-color]="activeRoomDesign()?.wallColor?.hex || '#f5f2eb'">
+                    <!-- Perspective Side Walls Shadows & Bevels -->
+                    <div class="perspective-left-wall"></div>
+                    <div class="perspective-right-wall"></div>
+
+                    <!-- Wall Texture Layer on Back Wall -->
+                    <div class="wall-texture-layer {{ activeRoomDesign()?.wallFinish }}"></div>
+
+                    <!-- False Ceiling Plane with Recessed Tracks and Volumetric Beams -->
+                    <div class="ceiling-plane-3d {{ activeRoomDesign()?.ceilingStyle }}">
+                      <!-- Ambient Cove Light Aura -->
+                      <div class="cove-ambient-glow {{ activeRoomDesign()?.ceilingLight }}"></div>
+
+                      <!-- Magnetic Track System with Active Downlight Cones -->
+                      @if (activeRoomDesign()?.ceilingStyle === 'magnetic_track') {
+                        <div class="magnetic-track-chassis">
+                          <div class="spot-emitter emitter-left">
+                            <span class="brass-fitting"></span>
+                            <div class="volumetric-light-cone {{ activeRoomDesign()?.ceilingLight }}"></div>
+                          </div>
+                          <div class="spot-emitter emitter-center">
+                            <span class="brass-fitting"></span>
+                            <div class="volumetric-light-cone {{ activeRoomDesign()?.ceilingLight }}"></div>
+                          </div>
+                          <div class="spot-emitter emitter-right">
+                            <span class="brass-fitting"></span>
+                            <div class="volumetric-light-cone {{ activeRoomDesign()?.ceilingLight }}"></div>
+                          </div>
+                        </div>
+                      } @else if (activeRoomDesign()?.ceilingStyle === 'wooden_rafters') {
+                        <div class="timber-rafters-array-3d">
+                          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                        </div>
+                      }
+                    </div>
+
+                    <!-- Architectural Floor-to-Ceiling Window with Outdoor Vista & Drapes -->
+                    <div class="architectural-window-unit">
+                      <!-- Outdoor Landscape / Sky Vista -->
+                      <div class="vista-skyline {{ studioAmbiance() }}">
+                        <div class="vista-clouds"></div>
+                        <div class="vista-treeline"></div>
+                      </div>
+                      <!-- Window Grids & Glass Specular -->
+                      <div class="window-mullions-grid">
+                        <div class="glass-reflection-line"></div>
+                      </div>
+                      <!-- Translucent Sheer Curtain with Light Bleed -->
+                      <div class="sheer-drape-center"></div>
+                      <!-- Left & Right Fold Drapes in Selected Fabric -->
+                      <div class="drape-panel-left {{ activeRoomDesign()?.curtainStyle }}" [style.background-color]="activeRoomDesign()?.curtainColor?.hex"></div>
+                      <div class="drape-panel-right {{ activeRoomDesign()?.curtainStyle }}" [style.background-color]="activeRoomDesign()?.curtainColor?.hex"></div>
+                    </div>
+
+                    <!-- Wall TV Media Console Unit -->
+                    @if (showTvConsole()) {
+                      <div class="floating-media-suite">
+                        <div class="acoustic-wall-mount">
+                          <div class="oled-tv-bezel">
+                            <div class="tv-screen-reflection"></div>
+                          </div>
+                        </div>
+                        <div class="floating-walnut-shelf">
+                          <div class="shelf-led-underglow"></div>
+                        </div>
+                      </div>
+                    }
+
+                    <!-- 3D Perspective Flooring Plane with Specular Reflections -->
+                    <div class="flooring-perspective-plane {{ activeRoomDesign()?.flooringStyle }}">
+                      <!-- Floor Reflection of Lights & Window -->
+                      <div class="floor-specular-glaze"></div>
+                      <!-- Plush Textured Area Rug -->
+                      <div class="textured-wool-rug"></div>
+                    </div>
+
+                    <!-- Designer Sofa & Seating Layer with Depth Shading -->
+                    <div class="sofa-stage-container">
+                      <div class="sofa-ground-shadow"></div>
+                      <div class="designer-sofa-3d {{ activeRoomDesign()?.sofaStyle }}" [style.background-color]="activeRoomDesign()?.sofaColor?.hex">
+                        <!-- Sofa Cushion Seams & Highlights -->
+                        <div class="sofa-cushion-ridge left"></div>
+                        <div class="sofa-cushion-ridge right"></div>
+                        <div class="sofa-armrest left"></div>
+                        <div class="sofa-armrest right"></div>
+
+                        <!-- Accent Throw Pillows -->
+                        <div class="throw-pillow pillow-terracotta"></div>
+                        <div class="throw-pillow pillow-linen"></div>
+                        <div class="throw-blanket"></div>
+                      </div>
+                    </div>
+
+                    <!-- Fluted Marble Coffee Table with Decor -->
+                    @if (showDecorTable()) {
+                      <div class="coffee-table-ensemble">
+                        <div class="table-shadow"></div>
+                        <div class="marble-table-top">
+                          <div class="decor-book-stack"></div>
+                          <div class="ceramic-vase">
+                            <span class="botanical-branch">🌿</span>
+                          </div>
+                        </div>
+                      </div>
+                    }
+
+                    <!-- Indoor Potted Fiddle Leaf Fig Tree -->
+                    @if (showPlant()) {
+                      <div class="indoor-plant-corner">
+                        <div class="plant-ceramic-pot"></div>
+                        <div class="monstera-leaves">🌿</div>
+                      </div>
+                    }
+
+                    <!-- Atmospheric Mood Tone Layer -->
+                    <div class="atmosphere-mood-tint {{ studioAmbiance() }}"></div>
+
+                    <!-- Live Specs Watermark Badge -->
+                    <div class="canvas-watermark-card">
+                      <span class="wm-tag">Live 3D Customizer</span>
+                      <b>{{ activeStudioRoom()?.name }}</b>
+                      <p>
+                        {{ activeRoomDesign()?.wallColor?.name }} ·
+                        {{ activeRoomDesign()?.sofaColor?.name }} ·
+                        {{ activeRoomDesign()?.flooringStyle?.replace('_', ' ') }}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right: Interactive Controls Panel -->
+              <div class="studio-controls-panel">
+                <!-- Section Tabs -->
+                <div class="controls-nav-tabs">
+                  <button [class.active]="activeStudioSection() === 'walls'" (click)="activeStudioSection.set('walls')">
+                    Walls
+                  </button>
+                  <button [class.active]="activeStudioSection() === 'ceiling'" (click)="activeStudioSection.set('ceiling')">
+                    Ceiling
+                  </button>
+                  <button [class.active]="activeStudioSection() === 'sofa'" (click)="activeStudioSection.set('sofa')">
+                    Sofa & Seating
+                  </button>
+                  <button [class.active]="activeStudioSection() === 'curtains'" (click)="activeStudioSection.set('curtains')">
+                    Curtains
+                  </button>
+                  <button [class.active]="activeStudioSection() === 'flooring'" (click)="activeStudioSection.set('flooring')">
+                    Flooring
+                  </button>
+                </div>
+
+                <!-- Controls Body -->
+                <div class="controls-body">
+                  <!-- 1. WALLS SECTION -->
+                  @if (activeStudioSection() === 'walls') {
+                    <div class="control-section">
+                      <h4>Wall Material & Architectural Finish</h4>
+                      <div class="finish-options-list">
+                        @for (f of roomCustomizer.wallFinishes; track f.id) {
+                          <div class="finish-option-card" [class.selected]="activeRoomDesign()?.wallFinish === f.id" (click)="updateWallFinish(f.id)">
+                            <b>{{ f.name }}</b>
+                            <p>{{ f.description }}</p>
+                          </div>
+                        }
+                      </div>
+
+                      <h4 style="margin-top: 20px;">Wall Color Palette</h4>
+                      <div class="swatches-grid">
+                        @for (sw of roomCustomizer.wallColors; track sw.id) {
+                          <button
+                            class="swatch-bubble"
+                            [class.active]="activeRoomDesign()?.wallColor?.id === sw.id"
+                            [style.background-color]="sw.hex"
+                            (click)="updateWallColor(sw)"
+                            [title]="sw.name">
+                            @if (activeRoomDesign()?.wallColor?.id === sw.id) {
+                              <span [style.color]="sw.textDark ? '#000' : '#fff'">✓</span>
+                            }
+                          </button>
+                        }
+                      </div>
+                      <small class="selected-swatch-label">Selected: <strong>{{ activeRoomDesign()?.wallColor?.name }}</strong></small>
+                    </div>
+                  }
+
+                  <!-- 2. CEILING SECTION -->
+                  @if (activeStudioSection() === 'ceiling') {
+                    <div class="control-section">
+                      <h4>False Ceiling Profile</h4>
+                      <div class="finish-options-list">
+                        @for (c of roomCustomizer.ceilingStyles; track c.id) {
+                          <div class="finish-option-card" [class.selected]="activeRoomDesign()?.ceilingStyle === c.id" (click)="updateCeilingStyle(c.id)">
+                            <b>{{ c.name }}</b>
+                            <p>{{ c.description }}</p>
+                          </div>
+                        }
+                      </div>
+
+                      <h4 style="margin-top: 20px;">Lighting Glow & Temperature</h4>
+                      <div class="chips-row">
+                        <button class="chip-btn" [class.active]="activeRoomDesign()?.ceilingLight === 'warm_3000k'" (click)="updateCeilingLight('warm_3000k')">
+                          🕯️ Warm 3000K Amber Glow
+                        </button>
+                        <button class="chip-btn" [class.active]="activeRoomDesign()?.ceilingLight === 'neutral_4000k'" (click)="updateCeilingLight('neutral_4000k')">
+                          💡 Neutral 4000K Soft Daylight
+                        </button>
+                        <button class="chip-btn" [class.active]="activeRoomDesign()?.ceilingLight === 'amber_cove'" (click)="updateCeilingLight('amber_cove')">
+                          ✨ Deep Golden Cove Lighting
+                        </button>
+                      </div>
+                    </div>
+                  }
+
+                  <!-- 3. SOFA SECTION -->
+                  @if (activeStudioSection() === 'sofa') {
+                    <div class="control-section">
+                      <h4>Sofa Silhouette & Architecture</h4>
+                      <div class="finish-options-list">
+                        @for (s of roomCustomizer.sofaStyles; track s.id) {
+                          <div class="finish-option-card" [class.selected]="activeRoomDesign()?.sofaStyle === s.id" (click)="updateSofaStyle(s.id)">
+                            <b>{{ s.name }}</b>
+                            <p>{{ s.description }}</p>
+                            <small class="dim-tag">Dim: {{ s.dimensions }}</small>
+                          </div>
+                        }
+                      </div>
+
+                      <h4 style="margin-top: 20px;">Upholstery Fabric & Texture</h4>
+                      <div class="swatches-grid">
+                        @for (sw of roomCustomizer.sofaColors; track sw.id) {
+                          <button
+                            class="swatch-bubble"
+                            [class.active]="activeRoomDesign()?.sofaColor?.id === sw.id"
+                            [style.background-color]="sw.hex"
+                            (click)="updateSofaColor(sw)"
+                            [title]="sw.name">
+                            @if (activeRoomDesign()?.sofaColor?.id === sw.id) {
+                              <span [style.color]="sw.textDark ? '#000' : '#fff'">✓</span>
+                            }
+                          </button>
+                        }
+                      </div>
+                      <small class="selected-swatch-label">Selected: <strong>{{ activeRoomDesign()?.sofaColor?.name }}</strong></small>
+                    </div>
+                  }
+
+                  <!-- 4. CURTAINS SECTION -->
+                  @if (activeStudioSection() === 'curtains') {
+                    <div class="control-section">
+                      <h4>Window Treatment Style</h4>
+                      <div class="finish-options-list">
+                        @for (cur of roomCustomizer.curtainStyles; track cur.id) {
+                          <div class="finish-option-card" [class.selected]="activeRoomDesign()?.curtainStyle === cur.id" (click)="updateCurtainStyle(cur.id)">
+                            <b>{{ cur.name }}</b>
+                            <p>{{ cur.description }}</p>
+                          </div>
+                        }
+                      </div>
+
+                      <h4 style="margin-top: 20px;">Drapes & Sheer Tone</h4>
+                      <div class="swatches-grid">
+                        @for (sw of roomCustomizer.curtainColors; track sw.id) {
+                          <button
+                            class="swatch-bubble"
+                            [class.active]="activeRoomDesign()?.curtainColor?.id === sw.id"
+                            [style.background-color]="sw.hex"
+                            (click)="updateCurtainColor(sw)"
+                            [title]="sw.name">
+                            @if (activeRoomDesign()?.curtainColor?.id === sw.id) {
+                              <span [style.color]="sw.textDark ? '#000' : '#fff'">✓</span>
+                            }
+                          </button>
+                        }
+                      </div>
+                      <small class="selected-swatch-label">Selected: <strong>{{ activeRoomDesign()?.curtainColor?.name }}</strong></small>
+                    </div>
+                  }
+
+                  <!-- 5. FLOORING SECTION -->
+                  @if (activeStudioSection() === 'flooring') {
+                    <div class="control-section">
+                      <h4>Flooring Material</h4>
+                      <div class="finish-options-list">
+                        @for (fl of roomCustomizer.flooringStyles; track fl.id) {
+                          <div class="finish-option-card" [class.selected]="activeRoomDesign()?.flooringStyle === fl.id" (click)="updateFlooringStyle(fl.id)">
+                            <b>{{ fl.name }}</b>
+                            <p>{{ fl.description }}</p>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- TAB 3: ROOM SCOPE CUSTOMIZER WITH VISUAL DESIGN PICKER -->
+        @if (activeTab() === 'scopes') {
+          <div class="scopes-tab">
+            <div class="scopes-header">
+              <div>
+                <h3>Room-by-Room Scope Customizer</h3>
+                <p>Toggle individual items and click <strong>"📷 See Designs & Photos"</strong> to attach real design references from Livspace, HomeLane, & Houzz.</p>
+              </div>
+              <div class="live-budget-ticker">
+                <small>TOTAL ESTIMATE</small>
+                <b>₹{{ projectSummary().totalLakhs }} Lakhs</b>
+              </div>
+            </div>
+
+            <div class="scopes-container">
+              <!-- Room Tabs / Selector -->
+              <div class="room-tab-selector">
+                @for (room of rooms(); track room.id) {
+                  <button
+                    class="room-selector-btn"
+                    [class.active]="selectedRoom()?.id === room.id"
+                    (click)="selectedRoomId.set(room.id)">
+                    <b>{{ room.name }}</b>
+                    <small>₹{{ (scopeCatalog.calculateRoomCost(room.scopes, style()) / 100000).toFixed(2) }}L</small>
+                  </button>
+                }
+              </div>
+
+              <!-- Active Room Scope Checklist -->
+              @if (selectedRoom(); as activeRoom) {
+                <div class="active-room-scope-panel">
+                  <div class="panel-header">
+                    <div>
+                      <h4>{{ activeRoom.name }}</h4>
+                      <p>{{ activeRoom.dimensions }} · {{ activeRoom.areaSqFt }} sq.ft. · {{ activeRoom.type }}</p>
+                    </div>
+                    <div class="room-total-badge">
+                      Room Total: <b>₹{{ (scopeCatalog.calculateRoomCost(activeRoom.scopes, style()) / 100000).toFixed(2) }} Lakhs</b>
+                    </div>
+                  </div>
+
+                  @if (activeRoom.customSnapshotUrl) {
+                    <div class="scope-snapshot-banner" (click)="selectStudioRoom(activeRoom.id); activeTab.set('studio')">
+                      <img [src]="activeRoom.customSnapshotUrl" alt="Snapshot preview">
+                      <div>
+                        <b>📸 Custom 3D Snapshot Attached</b>
+                        <small>Click to edit finishes in 3D Perspective Studio</small>
+                      </div>
+                      <button class="btn-edit-studio">Edit in Studio →</button>
+                    </div>
+                  }
+
+                  <div class="scope-checklist">
+                    @for (item of activeRoom.scopes; track item.id) {
+                      <div class="scope-item-row" [class.selected]="item.selected" (click)="toggleRoomScope(activeRoom.id, item.id)">
+                        <div class="scope-item-check">
+                          <input type="checkbox" [checked]="item.selected" (click)="$event.stopPropagation()" (change)="toggleRoomScope(activeRoom.id, item.id)">
+                        </div>
+                        <div class="scope-item-icon">{{ item.icon || '✦' }}</div>
+                        <div class="scope-item-details">
+                          <div class="scope-item-title">
+                            <b>{{ item.name }}</b>
+                            <span class="cat-badge {{ item.category }}">{{ item.category }}</span>
+                          </div>
+                          @if (item.description) {
+                            <p class="scope-item-desc">{{ item.description }}</p>
+                          }
+
+                          <!-- Attached Visual Design Photo Reference -->
+                          @if (item.selectedDesignPhotoUrl) {
+                            <div class="attached-design-badge" (click)="$event.stopPropagation()">
+                              <img [src]="item.selectedDesignPhotoUrl" alt="Design preview" class="design-thumb">
+                              <div class="design-meta">
+                                <div class="design-meta-title">
+                                  <span class="platform-tag {{ item.selectedDesignPlatform?.toLowerCase()?.replace(' ', '-') }}">{{ item.selectedDesignPlatform }}</span>
+                                  <b>{{ item.selectedDesignTitle }}</b>
+                                </div>
+                                <small>{{ item.selectedDesignMaterials }}</small>
+                              </div>
+                              <button class="btn-change-design" (click)="openDesignPicker(activeRoom, item)">Change Photo</button>
+                              <button class="btn-remove-design" (click)="removeDesignFromScope(activeRoom.id, item.id)" title="Remove design reference">✕</button>
+                            </div>
+                          } @else {
+                            <div class="design-cta-row" (click)="$event.stopPropagation()">
+                              <button class="btn-see-designs" (click)="openDesignPicker(activeRoom, item)">
+                                <span>📷</span> View 2D Photos & Designs (Livspace / HomeLane)
+                              </button>
+                            </div>
+                          }
+                        </div>
+                        <div class="scope-item-price">
+                          <b>₹{{ (scopeCatalog.calculateRoomCost([item], style())).toLocaleString('en-IN') }}</b>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- TAB 4: DESIGN GALLERY & WEB INSPIRATION FEED -->
+        @if (activeTab() === 'inspiration') {
+          <div class="inspiration-tab">
+            <div class="insp-header">
+              <div>
+                <h3>Visual Design Feed & Ideas Gallery</h3>
+                <p>Curated 2D photos and architectural concepts from top platforms like Livspace, HomeLane, Houzz & Architectural Digest.</p>
+              </div>
+              <div class="search-box">
+                <input type="text" [(ngModel)]="searchQuery" placeholder="Search TV units, kitchens, decks, finishes...">
+              </div>
+            </div>
+
+            <!-- Category Filter Bar -->
+            <div class="insp-filters">
+              <div class="filter-group">
+                <span class="filter-label">Category:</span>
+                @for (cat of designCatalog.getCategories(); track cat.id) {
+                  <button class="filter-chip" [class.active]="activeInspirationCategory() === cat.id" (click)="activeInspirationCategory.set(cat.id)">
+                    <span>{{ cat.icon }}</span> {{ cat.label }}
+                  </button>
+                }
+              </div>
+
+              <div class="filter-group">
+                <span class="filter-label">Platform Source:</span>
+                <button class="filter-chip" [class.active]="activeInspirationPlatform() === 'all'" (click)="activeInspirationPlatform.set('all')">
+                  All Platforms
+                </button>
+                @for (plat of designCatalog.getPlatforms(); track plat) {
+                  <button class="filter-chip platform-chip {{ plat.toLowerCase().replace(' ', '-') }}" [class.active]="activeInspirationPlatform() === plat" (click)="activeInspirationPlatform.set(plat)">
+                    {{ plat }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <!-- Design Cards Grid -->
+            <div class="design-cards-grid">
+              @for (card of filteredInspirationDesigns(); track card.id) {
+                <div class="design-card" (click)="viewDesignDetail(card)">
+                  <div class="design-card-img-wrap">
+                    <img [src]="card.imageUrl" [alt]="card.title" loading="lazy">
+                    <span class="platform-badge {{ card.platform.toLowerCase().replace(' ', '-') }}">
+                      {{ card.platform }}
+                    </span>
+                    <span class="style-badge">{{ card.style }}</span>
+                  </div>
+                  <div class="design-card-content">
+                    <h4>{{ card.title }}</h4>
+                    <p class="materials-text">{{ card.materials }}</p>
+                    <div class="highlights-list">
+                      @for (hl of card.highlights; track hl) {
+                        <span class="hl-tag">✓ {{ hl }}</span>
+                      }
+                    </div>
+                    <div class="design-card-footer">
+                      <div class="est-price">
+                        <small>Est. Fabrication</small>
+                        <b>₹{{ card.estimatedCost.toLocaleString('en-IN') }}</b>
+                      </div>
+                      <button class="btn-inspect">Inspect Photo & Specs →</button>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- TAB 5: FLOOR PLAN INSPECTOR -->
+        @if (activeTab() === 'plan') {
+          <div class="plan-tab">
+            <div class="section-header-inline">
+              <div>
+                <h3>Floor Plan Reference</h3>
+                <p>Your original architectural blueprint preserved intact.</p>
+              </div>
+              <span class="badge neutral">{{ uploadedName() || 'Sample 3 BHK Blueprint' }}</span>
+            </div>
+
+            <div class="plan-large-container">
+              @if (uploadedPreview()) {
+                @if (uploadedIsPdf()) {
+                  <object class="user-pdf-large" [data]="uploadedPreview()" type="application/pdf">
+                    Your browser cannot preview this PDF.
+                  </object>
+                } @else {
+                  <img class="user-plan-large" [src]="uploadedPreview()" alt="Floor plan">
+                }
+              } @else {
+                <div class="blueprint-canvas large-canvas">
+                  <div class="blueprint-grid"></div>
+                  <div class="blueprint-labels">
+                    <span>LIVING · 18' × 14'</span>
+                    <span>M. BED · 14' × 12'</span>
+                    <span>KITCHEN · 12' × 9'</span>
+                    <span>BALCONY · 10' × 5'</span>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- TAB 6: ITEMIZED QUOTATION & PRINTABLE PROPOSAL -->
+        @if (activeTab() === 'estimate') {
+          <div class="proposal-tab print-area">
+            <div class="proposal-doc-header">
+              <div>
+                <h2>ABODE AI · INTERIOR DESIGN PROPOSAL & SCOPE OF WORK</h2>
+                <p>Project: <strong>{{ propertyName() }}</strong> | Type: <strong>{{ propertyType() }} ({{ propertyArea() }})</strong> | Style: <strong>{{ style() }}</strong></p>
+              </div>
+              <div class="proposal-quote-total">
+                <small>TOTAL QUOTATION</small>
+                <b>₹{{ projectSummary().totalLakhs }} Lakhs</b>
+              </div>
+            </div>
+
+            <!-- Room-by-room Table -->
+            @for (room of rooms(); track room.id) {
+              <div class="proposal-room-section">
+                <div class="prs-header">
+                  <h4>{{ room.name }} ({{ room.dimensions }} · {{ room.areaSqFt }} sq.ft.)</h4>
+                  <b>Room Subtotal: ₹{{ (scopeCatalog.calculateRoomCost(room.scopes, style())).toLocaleString('en-IN') }}</b>
+                </div>
+
+                <!-- Custom 2D/3D Snapshot Embedding if available -->
+                @if (room.customSnapshotUrl) {
+                  <div class="proposal-snapshot-embed">
+                    <img [src]="room.customSnapshotUrl" alt="Customized 3D Snapshot">
+                    <div class="embed-caption">
+                      <b>Custom 3D Render Snapshot for {{ room.name }}</b>
+                      <small>Material: {{ room.customDesignConfig?.wallColor?.name }} | Ceiling: {{ room.customDesignConfig?.ceilingStyle?.replace('_', ' ') }} | Sofa: {{ room.customDesignConfig?.sofaColor?.name }}</small>
+                    </div>
+                  </div>
+                }
+
+                <table class="proposal-table">
+                  <thead>
+                    <tr>
+                      <th>Scope Item</th>
+                      <th>Category</th>
+                      <th>Specification & Visual Reference</th>
+                      <th style="text-align: right;">Est. Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (sc of room.scopes; track sc.id) {
+                      @if (sc.selected) {
+                        <tr>
+                          <td>
+                            <b>{{ sc.name }}</b>
+                          </td>
+                          <td><span class="cat-badge {{ sc.category }}">{{ sc.category }}</span></td>
+                          <td>
+                            <div>{{ sc.description || 'Standard high-grade materials and craftsmanship.' }}</div>
+                            @if (sc.selectedDesignPhotoUrl) {
+                              <div class="proposal-design-reference">
+                                <img [src]="sc.selectedDesignPhotoUrl" alt="Reference">
+                                <div>
+                                  <span class="prop-plat-badge">{{ sc.selectedDesignPlatform }}</span>
+                                  <b>{{ sc.selectedDesignTitle }}</b>
+                                  <small>{{ sc.selectedDesignMaterials }}</small>
+                                </div>
+                              </div>
+                            }
+                          </td>
+                          <td style="text-align: right; font-weight: 600;">
+                            ₹{{ (scopeCatalog.calculateRoomCost([sc], style())).toLocaleString('en-IN') }}
+                          </td>
+                        </tr>
+                      }
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            <div class="proposal-summary-footer">
+              <div class="footer-terms">
+                <b>Terms & Notes:</b>
+                <ul>
+                  <li>Pricing incorporates the {{ style() }} material multiplier and premium hardware.</li>
+                  <li>Custom snapshots and visual references represent actual design intent and finish specifications.</li>
+                </ul>
+              </div>
+              <div class="footer-grand-total">
+                <span>Grand Total:</span>
+                <b>₹{{ projectSummary().totalLakhs }} Lakhs</b>
+              </div>
+            </div>
+          </div>
+        }
+      </main>
+    </div>
+  </section>
+}
+
+<!-- DESIGN PICKER MODAL -->
+@if (showDesignPickerModal()) {
+  <div class="modal-backdrop" (click)="showDesignPickerModal.set(false)">
+    <div class="modal-card modal-large" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>📷 Select Visual Design Reference</h3>
+          <p class="modal-subtitle">
+            For: <strong>{{ targetScopeForDesign()?.name }}</strong> in <strong>{{ targetRoomForDesign()?.name }}</strong>
+          </p>
+        </div>
+        <button class="btn-close" (click)="showDesignPickerModal.set(false)">✕</button>
+      </div>
+      <div class="modal-body modal-scroll">
+        <p class="modal-hint">
+          Choose a photo design concept from top platforms to attach to this scope item.
+        </p>
+
+        <div class="picker-grid">
+          @for (d of availableScopeDesigns(); track d.id) {
+            <div class="picker-card" (click)="applyDesignToScope(d)">
+              <div class="picker-img-wrap">
+                <img [src]="d.imageUrl" [alt]="d.title">
+                <span class="platform-badge {{ d.platform.toLowerCase().replace(' ', '-') }}">{{ d.platform }}</span>
+              </div>
+              <div class="picker-body">
+                <b>{{ d.title }}</b>
+                <p>{{ d.materials }}</p>
+                <div class="picker-footer">
+                  <span class="cost-tag">Est: ₹{{ d.estimatedCost.toLocaleString('en-IN') }}</span>
+                  <button class="btn-select-design">Select This Design ✓</button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- DESIGN DETAIL LIGHTBOX MODAL -->
+@if (selectedDesignDetail(); as detail) {
+  <div class="modal-backdrop" (click)="selectedDesignDetail.set(null)">
+    <div class="modal-card modal-detail" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="platform-badge {{ detail.platform.toLowerCase().replace(' ', '-') }}">{{ detail.platform }}</span>
+          <h3>{{ detail.title }}</h3>
+        </div>
+        <button class="btn-close" (click)="selectedDesignDetail.set(null)">✕</button>
+      </div>
+      <div class="modal-body detail-modal-body">
+        <div class="detail-img-container">
+          <img [src]="detail.imageUrl" [alt]="detail.title">
+        </div>
+        <div class="detail-info-panel">
+          <div class="detail-section">
+            <p class="eyebrow">SPECIFICATION & FINISHES</p>
+            <p class="detail-desc">{{ detail.materials }}</p>
+          </div>
+          <div class="detail-section">
+            <p class="eyebrow">KEY HIGHLIGHTS</p>
+            <ul class="detail-hl-list">
+              @for (h of detail.highlights; track h) {
+                <li>✓ {{ h }}</li>
+              }
+            </ul>
+          </div>
+          <div class="detail-section">
+            <p class="eyebrow">ESTIMATED FABRICATION BUDGET</p>
+            <b class="detail-cost">₹{{ detail.estimatedCost.toLocaleString('en-IN') }}</b>
+          </div>
+          <button class="primary btn-close-detail" (click)="selectedDesignDetail.set(null)">
+            Close Details
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- API KEY CONFIGURATION MODAL -->
+@if (showApiKeyModal()) {
+  <div class="modal-backdrop" (click)="showApiKeyModal.set(false)">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>✦ Gemini Vision AI Configuration</h3>
+        <button class="btn-close" (click)="showApiKeyModal.set(false)">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>
+          Configure a Google Gemini API key to enable multimodal architectural blueprint vision analysis for scanned PDFs and drawings.
+        </p>
+        <label>
+          Gemini API Key
+          <input
+            type="password"
+            [(ngModel)]="apiKeyInput"
+            placeholder="AIzaSy...">
+        </label>
+        <small class="key-note">
+          Your key is saved locally in your browser storage and never stored on any third-party server.
+        </small>
+      </div>
+      <div class="modal-actions">
+        <button class="secondary" (click)="showApiKeyModal.set(false)">Cancel</button>
+        <button class="primary" (click)="saveApiKey()">Save API Key</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ADD ROOM MODAL -->
+@if (showAddRoomModal()) {
+  <div class="modal-backdrop" (click)="showAddRoomModal.set(false)">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>+ Add Custom Room</h3>
+        <button class="btn-close" (click)="showAddRoomModal.set(false)">✕</button>
+      </div>
+      <div class="modal-body">
+        <label>
+          Room Name
+          <input [(ngModel)]="newRoomName" placeholder="e.g. Home Theater / Pooja / Bar Area">
+        </label>
+        <label>
+          Room Type
+          <select [(ngModel)]="newRoomType">
+            <option value="living">Living Room</option>
+            <option value="dining">Dining Area</option>
+            <option value="master_bedroom">Master Bedroom</option>
+            <option value="bedroom">Bedroom</option>
+            <option value="kitchen">Kitchen</option>
+            <option value="bathroom">Bathroom</option>
+            <option value="balcony">Balcony / Deck</option>
+            <option value="pooja">Pooja Room</option>
+            <option value="foyer">Foyer / Entry</option>
+            <option value="utility">Utility / Laundry</option>
+            <option value="study">Study / Office</option>
+          </select>
+        </label>
+        <label>
+          Dimensions
+          <input [(ngModel)]="newRoomDim" placeholder="e.g. 14'0&quot; × 12'0&quot;">
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button class="secondary" (click)="showAddRoomModal.set(false)">Cancel</button>
+        <button class="primary" (click)="confirmAddRoom()">Add Room & Scopes</button>
+      </div>
+    </div>
+  </div>
+}
